@@ -52,6 +52,15 @@ def test_windows_text_separates_subject_and_target():
     assert record["TargetUserName"] == "alice"
 
 
+def test_multiline_splunk_event_stays_one_event():
+    raw = "08/10/2016 21:40:01\nevent_status=\"0\"\nkey_path=\"HKLM\\\\run\""
+    send = load.Sender("botsv1")
+    load.splunk_events(send, [(raw, "WinRegistry", "we8105desk", 1470865201)], "botsv1")
+    [(lines, _)] = send.buffers.values()
+    [record] = map(json.loads, lines)
+    assert record == {"_raw": raw, "_host": "we8105desk", "_time": 1470865201}
+
+
 @pytest.fixture
 def github(monkeypatch, tmp_path):
     """A local server that answers like GitHub's LFS API and object storage."""

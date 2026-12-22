@@ -322,7 +322,10 @@ def splunk_events(send, events, scenario):
     """Events exported from Splunk: raw text, sourcetype, host and time."""
     for raw, sourcetype, host, when in events:
         source, service, parser = parsers.for_sourcetype(sourcetype)
-        for record in parser(raw):
+        records = list(parser(raw))
+        if all(r.keys() == {"_raw"} for r in records):
+            records = [{"_raw": raw}]  # Splunk already split events; keep all lines together.
+        for record in records:
             record.setdefault("_host", host)
             if "@timestamp" not in record:
                 record["_time"] = when
@@ -339,6 +342,8 @@ def bots_archive(url):
                 if not member.name.endswith("/rawdata/journal.gz") or member.name in done.names:
                     continue
                 bucket = member.name.split("/")[-3]
+                if bucket.startswith("DISABLED"):  # Splunk does not search these either.
+                    continue
                 print(f"  {bucket}", flush=True)
                 with gzip.open(tar.extractfile(member)) as journal:
                     splunk_events(send, journal_events(journal, bucket), name)

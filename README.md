@@ -115,7 +115,7 @@ Good to know:
 - A rule can only fire if its log source is sent to this stack.
 - Matching ignores upper and lower case, as Sigma requires, so field values are shown in lower
   case in dashboards. The original text is in each event.
-- About a dozen rules were adapted because Elasticsearch has no equivalent expression: word
+- About 15 rules were adapted because Elasticsearch has no equivalent expression: word
   boundaries (`\b`) need a neighbouring character, and wide ranges such as `.{2,128}` have no
   upper limit.
 
