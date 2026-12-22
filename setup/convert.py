@@ -54,7 +54,12 @@ class HuntingBackend(LuceneBackend):
             cond.field += ".ip"
         return super().convert_condition_field_eq_val_cidr(cond, state)
 
-    unbound_value_re_expression = "message:/{value}/"
+    unbound_value_re_expression = "message_search:/{value}/"
+
+    def convert_condition_val_str(self, cond, state):
+        # message_search holds lower case only and has no normalizer.
+        return super().convert_condition_val_str(cond, state).lower()
+
     # Fields are indexed in lower case, so there is no need to expand "a" to "[aA]".
     re_native_ignore_case = True
 

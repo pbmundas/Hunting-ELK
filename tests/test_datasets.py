@@ -2,9 +2,11 @@
 
 import hashlib
 import http.server
+import io
 import json
 import pathlib
 import sys
+import tarfile
 import threading
 
 import pytest
@@ -104,6 +106,24 @@ def github(monkeypatch, tmp_path):
     monkeypatch.setattr(load, "DATA", tmp_path)
     yield tmp_path, oid, len(content), received
     server.shutdown()
+
+
+def test_repository_is_unpacked_without_top_folder(monkeypatch, tmp_path):
+    def download(url, target):
+        assert url == "https://codeload.github.com/owner/logs/tar.gz/HEAD"
+        with tarfile.open(target, "w:gz") as tar:
+            for name in ("logs-1a2b3c/README.md", "logs-1a2b3c/a/b.json"):
+                member = tarfile.TarInfo(name)
+                member.size = 2
+                tar.addfile(member, io.BytesIO(b"{}"))
+        return target
+
+    monkeypatch.setattr(load, "DATA", tmp_path)
+    monkeypatch.setattr(load, "download", download)
+    folder = load.repository("owner/logs")
+    assert (folder / "README.md").exists()
+    assert (folder / "a/b.json").read_text() == "{}"
+    assert [p.name for p in tmp_path.iterdir()] == ["logs"]
 
 
 def pointer(oid, size):

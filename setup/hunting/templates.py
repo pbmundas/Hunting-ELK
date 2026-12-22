@@ -44,6 +44,9 @@ TYPED_FIELDS = {
     "process.pid": LONG,
     "process.parent.pid": LONG,
     "message": KEYWORD,
+    # Lower-case copy of the message for rules without field names. The wildcard
+    # type answers *text* searches far faster than a keyword.
+    "message_search": {"type": "wildcard"},
 }
 
 
@@ -52,9 +55,11 @@ TYPED_FIELDS["winlog.event_data.IpAddress"] = ADDRESS
 
 
 INGEST_PIPELINE = {
-    "description": "Records the arrival time that the detection rules search on",
+    "description": "Adds the arrival time and message copy that the detection rules search on",
     "processors": [
-        {"set": {"field": "event.ingested", "value": "{{{_ingest.timestamp}}}"}}
+        {"set": {"field": "event.ingested", "value": "{{{_ingest.timestamp}}}"}},
+        {"lowercase": {"field": "message", "target_field": "message_search",
+                       "ignore_missing": True}},
     ],
 }
 
@@ -75,7 +80,7 @@ def index_template(retention):
                 "index.mapping.total_fields.limit": 5000,
                 "index.mapping.total_fields.ignore_dynamic_beyond_limit": True,
                 # Sigma keyword rules have no field name.
-                "index.query.default_field": "message",
+                "index.query.default_field": "message_search",
                 # Sigma matching is case-insensitive.
                 "analysis": {
                     "normalizer": {
@@ -84,6 +89,7 @@ def index_template(retention):
                 },
             },
             "mappings": {
+                "_source": {"excludes": ["message_search"]},
                 # Vendors use one name for a value in some events and for an object
                 # in others. Flat names let "a" and "a.b" exist side by side.
                 "subobjects": False,

@@ -179,6 +179,9 @@ def security_datasets(send, done):
                   "technique": techniques.get(path.name)}
         try:
             for member, stream in archive_members(path):
+                # macOS file attributes, and Zeek's list of its own scripts.
+                if member.rpartition("/")[2].startswith(("._", "loaded_scripts")):
+                    continue
                 load_security_dataset(send, name, member, stream, labels)
         except RuntimeError as error:  # Password protected captures.
             print(f"  skipped {name}: {error}", flush=True)
