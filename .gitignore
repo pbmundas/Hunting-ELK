@@ -1,0 +1,4 @@
+.env
+ingest/*
+!ingest/README.md
+__pycache__/

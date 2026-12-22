@@ -1,0 +1,490 @@
+{
+  "streams": [
+    "antivirus",
+    "application",
+    "aws",
+    "azure",
+    "bitbucket",
+    "dns",
+    "edr",
+    "firewall",
+    "gcp",
+    "github",
+    "kubernetes",
+    "linux",
+    "m365",
+    "macos",
+    "network",
+    "okta",
+    "onelogin",
+    "opencanary",
+    "other",
+    "proxy",
+    "qualys",
+    "rpc_firewall",
+    "webserver",
+    "windows",
+    "zeek"
+  ],
+  "stream_groups": {
+    "apache": "webserver",
+    "nginx": "webserver",
+    "netflow": "firewall",
+    "cisco": "network",
+    "fortigate": "network",
+    "fortios": "network",
+    "huawei": "network",
+    "juniper": "network",
+    "paloalto": "network",
+    "database": "application",
+    "django": "application",
+    "jvm": "application",
+    "nodejs": "application",
+    "python": "application",
+    "ruby_on_rails": "application",
+    "spring": "application",
+    "sql": "application",
+    "velocity": "application",
+    "carbonblack": "edr",
+    "crowdstrike": "edr",
+    "sentinelone": "edr",
+    "mdatp": "edr",
+    "wazuh": "edr",
+    "osquery": "edr",
+    "cisco_evm": "edr",
+    "symantec": "edr",
+    "suricata": "network",
+    "snort": "network",
+    "vmware": "network",
+    "cef": "network",
+    "leef": "network",
+    "f5": "network",
+    "cloudflare": "network"
+  },
+  "host_fields": {
+    "Image": "process.executable",
+    "CommandLine": "process.command_line",
+    "CurrentDirectory": "process.working_directory",
+    "OriginalFileName": "process.pe.original_file_name",
+    "ParentImage": "process.parent.executable",
+    "ParentCommandLine": "process.parent.command_line",
+    "User": "user.name",
+    "LogonId": "process.logon_id",
+    "TargetFilename": "file.path",
+    "SourceIp": "source.ip",
+    "SourcePort": "source.port",
+    "DestinationIp": "destination.ip",
+    "DestinationPort": "destination.port",
+    "DestinationHostname": "destination.domain",
+    "Initiated": "network.initiated"
+  },
+  "category_fields": {
+    "webserver": {
+      "cs-uri-query": "url.original",
+      "cs-uri": "url.original",
+      "c-uri": "url.original",
+      "cs-uri-stem": "url.path",
+      "c-uri-query": "url.query",
+      "c-uri-extension": "url.extension",
+      "cs-host": "url.domain",
+      "r-dns": "url.domain",
+      "cs-method": "http.request.method",
+      "cs-referer": "http.request.referrer",
+      "cs-content-type": "http.request.mime_type",
+      "cs-cookie": "http.request.cookie",
+      "cs-user-agent": "user_agent.original",
+      "c-useragent": "user_agent.original",
+      "cs-username": "user.name",
+      "sc-status": "http.response.status_code",
+      "src_ip": "source.ip",
+      "dst_ip": "destination.ip"
+    },
+    "proxy": {
+      "cs-uri-query": "url.original",
+      "cs-uri": "url.original",
+      "c-uri": "url.original",
+      "cs-uri-stem": "url.path",
+      "c-uri-query": "url.query",
+      "c-uri-extension": "url.extension",
+      "cs-host": "url.domain",
+      "r-dns": "url.domain",
+      "cs-method": "http.request.method",
+      "cs-referer": "http.request.referrer",
+      "cs-content-type": "http.request.mime_type",
+      "cs-cookie": "http.request.cookie",
+      "cs-user-agent": "user_agent.original",
+      "c-useragent": "user_agent.original",
+      "cs-username": "user.name",
+      "sc-status": "http.response.status_code",
+      "src_ip": "source.ip",
+      "dst_ip": "destination.ip"
+    },
+    "dns": {
+      "query": "dns.question.name",
+      "record_type": "dns.question.type",
+      "answer": "dns.answers.data"
+    },
+    "firewall": {
+      "src_ip": "source.ip",
+      "src_port": "source.port",
+      "dst_ip": "destination.ip",
+      "dst_port": "destination.port",
+      "action": "event.action",
+      "blocked": "firewall.blocked"
+    }
+  },
+  "vendor_ecs": {
+    "aws": {
+      "timestamp": [
+        "eventTime",
+        "createdAt",
+        "CreatedAt",
+        "configurationItemCaptureTime",
+        "timestamp",
+        "start"
+      ],
+      "event.action": [
+        "eventName",
+        "action",
+        "title",
+        "Title"
+      ],
+      "event.provider": [
+        "eventSource"
+      ],
+      "source.ip": [
+        "sourceIPAddress",
+        "srcaddr"
+      ],
+      "user.name": [
+        "userIdentity.userName",
+        "userIdentity.arn",
+        "userIdentity.type"
+      ],
+      "user_agent.original": [
+        "userAgent"
+      ],
+      "cloud.account.id": [
+        "recipientAccountId"
+      ],
+      "cloud.region": [
+        "awsRegion"
+      ],
+      "event.reason": [
+        "errorCode"
+      ],
+      "destination.ip": [
+        "dstaddr"
+      ],
+      "source.port": [
+        "srcport"
+      ],
+      "destination.port": [
+        "dstport"
+      ]
+    },
+    "azure": {
+      "timestamp": [
+        "time",
+        "createdDateTime",
+        "activityDateTime",
+        "TimeGenerated",
+        "eventTimestamp"
+      ],
+      "event.action": [
+        "operationName",
+        "OperationName",
+        "riskEventType"
+      ],
+      "source.ip": [
+        "callerIpAddress",
+        "ipAddress",
+        "properties.ipAddress"
+      ],
+      "user.name": [
+        "userPrincipalName",
+        "properties.userPrincipalName",
+        "identity",
+        "caller"
+      ],
+      "cloud.account.id": [
+        "tenantId"
+      ],
+      "event.reason": [
+        "ResultDescription",
+        "resultDescription"
+      ]
+    },
+    "bitbucket": {
+      "timestamp": [
+        "timestamp"
+      ],
+      "event.action": [
+        "auditType.action"
+      ],
+      "user.name": [
+        "author.name"
+      ],
+      "source.ip": [
+        "source"
+      ]
+    },
+    "gcp": {
+      "timestamp": [
+        "timestamp"
+      ],
+      "event.action": [
+        "protoPayload.methodName"
+      ],
+      "event.provider": [
+        "protoPayload.serviceName"
+      ],
+      "source.ip": [
+        "protoPayload.requestMetadata.callerIp"
+      ],
+      "user.name": [
+        "protoPayload.authenticationInfo.principalEmail"
+      ],
+      "cloud.account.id": [
+        "resource.labels.project_id"
+      ]
+    },
+    "github": {
+      "timestamp": [
+        "@timestamp",
+        "created_at"
+      ],
+      "event.action": [
+        "action"
+      ],
+      "user.name": [
+        "actor"
+      ],
+      "source.ip": [
+        "actor_ip"
+      ]
+    },
+    "kubernetes": {
+      "timestamp": [
+        "requestReceivedTimestamp",
+        "stageTimestamp"
+      ],
+      "event.action": [
+        "verb"
+      ],
+      "user.name": [
+        "user.username"
+      ],
+      "source.ip": [
+        "sourceIPs"
+      ],
+      "user_agent.original": [
+        "userAgent"
+      ]
+    },
+    "m365": {
+      "timestamp": [
+        "CreationTime",
+        "creationTime",
+        "TimeGenerated"
+      ],
+      "event.action": [
+        "Operation",
+        "eventName"
+      ],
+      "event.provider": [
+        "Workload",
+        "eventSource"
+      ],
+      "user.name": [
+        "UserId"
+      ],
+      "source.ip": [
+        "ClientIP"
+      ]
+    },
+    "okta": {
+      "timestamp": [
+        "published"
+      ],
+      "event.action": [
+        "eventType"
+      ],
+      "user.name": [
+        "actor.alternateId"
+      ],
+      "source.ip": [
+        "client.ipAddress"
+      ],
+      "user_agent.original": [
+        "client.userAgent.rawUserAgent"
+      ],
+      "event.reason": [
+        "outcome.reason"
+      ]
+    },
+    "onelogin": {
+      "timestamp": [
+        "created_at"
+      ],
+      "user.name": [
+        "user_name"
+      ],
+      "source.ip": [
+        "ipaddr"
+      ]
+    },
+    "opencanary": {
+      "timestamp": [
+        "utc_time"
+      ],
+      "source.ip": [
+        "src_host"
+      ],
+      "destination.ip": [
+        "dst_host"
+      ],
+      "source.port": [
+        "src_port"
+      ],
+      "destination.port": [
+        "dst_port"
+      ]
+    },
+    "zeek": {
+      "timestamp": [
+        "ts"
+      ],
+      "source.ip": [
+        "id.orig_h"
+      ],
+      "source.port": [
+        "id.orig_p"
+      ],
+      "destination.ip": [
+        "id.resp_h"
+      ],
+      "destination.port": [
+        "id.resp_p"
+      ],
+      "network.transport": [
+        "proto"
+      ],
+      "dns.question.name": [
+        "query"
+      ],
+      "url.original": [
+        "uri"
+      ],
+      "url.domain": [
+        "host"
+      ],
+      "http.request.method": [
+        "method"
+      ],
+      "user_agent.original": [
+        "user_agent"
+      ]
+    },
+    "*": {
+      "timestamp": [
+        "timestamp",
+        "time",
+        "@timestamp",
+        "eventtime",
+        "createdAt",
+        "date_create",
+        "alertCreationTime",
+        "TimeGenerated",
+        "Timestamp"
+      ],
+      "event.action": [
+        "action",
+        "Action",
+        "event_simpleName",
+        "event_type",
+        "type"
+      ],
+      "user.name": [
+        "user.name",
+        "user",
+        "username",
+        "UserName",
+        "usrName",
+        "duser",
+        "actor.user.email",
+        "initiated_by.email"
+      ],
+      "source.ip": [
+        "src_ip",
+        "srcip",
+        "source_ip",
+        "src",
+        "ClientIP",
+        "access_device.ip",
+        "client_ip",
+        "LocalAddressIP4"
+      ],
+      "destination.ip": [
+        "dst_ip",
+        "dstip",
+        "destination_ip",
+        "dest_ip",
+        "dst",
+        "RemoteAddressIP4"
+      ],
+      "host.name": [
+        "hostname",
+        "devname",
+        "ComputerName",
+        "computer_name",
+        "computerDnsName",
+        "DeviceName",
+        "agent.name",
+        "hostIdentifier"
+      ],
+      "source.port": [
+        "src_port",
+        "srcport",
+        "srcPort",
+        "spt"
+      ],
+      "destination.port": [
+        "dst_port",
+        "dstport",
+        "dest_port",
+        "dstPort",
+        "dpt"
+      ],
+      "network.transport": [
+        "proto",
+        "protocol"
+      ],
+      "process.command_line": [
+        "CommandLine",
+        "command_line",
+        "columns.cmdline"
+      ],
+      "process.executable": [
+        "ImageFileName",
+        "path",
+        "columns.path"
+      ],
+      "user_agent.original": [
+        "user_agent",
+        "ClientRequestUserAgent",
+        "http.http_user_agent"
+      ],
+      "url.original": [
+        "ClientRequestPath",
+        "http.url"
+      ],
+      "dns.question.name": [
+        "dns.rrname"
+      ],
+      "event.reason": [
+        "reason"
+      ]
+    }
+  }
+}

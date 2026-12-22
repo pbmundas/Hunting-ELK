@@ -1,0 +1,130 @@
+name: hunting-elk
+
+x-setup: &setup
+  image: hunting-elk-setup
+  build:
+    context: .
+    dockerfile: setup/Dockerfile
+    args:
+      SIGMA_REF: ${SIGMA_REF:?run scripts/init-env.sh first}
+      ATTACK_VERSION: ${ATTACK_VERSION:?run scripts/init-env.sh first}
+  environment:
+    ELASTIC_PASSWORD: ${ELASTIC_PASSWORD:?run scripts/init-env.sh first}
+    KIBANA_PASSWORD: ${KIBANA_PASSWORD:?run scripts/init-env.sh first}
+    LOGSTASH_PASSWORD: ${LOGSTASH_PASSWORD:?run scripts/init-env.sh first}
+    RULE_INTERVAL: ${RULE_INTERVAL:-15m}
+    RETENTION: ${RETENTION:-30d}
+
+services:
+  elasticsearch:
+    image: elasticsearch:${STACK_VERSION:?run scripts/init-env.sh first}
+    environment:
+      discovery.type: single-node
+      cluster.name: hunting-elk
+      xpack.security.enabled: "true"
+      xpack.security.http.ssl.enabled: "false"
+      xpack.security.authc.api_key.enabled: "true"
+      xpack.license.self_generated.type: basic
+      ELASTIC_PASSWORD: ${ELASTIC_PASSWORD}
+      ES_JAVA_OPTS: -Xms${ES_HEAP:-3g} -Xmx${ES_HEAP:-3g}
+    volumes:
+      - elasticsearch:/usr/share/elasticsearch/data
+    ports:
+      - ${ELASTICSEARCH_BIND:-127.0.0.1}:9200:9200
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf -u elastic:$$ELASTIC_PASSWORD 'localhost:9200/_cluster/health?wait_for_status=yellow&timeout=5s'"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+    restart: unless-stopped
+
+  # Passwords, index template and data streams. Runs once, then exits.
+  init:
+    <<: *setup
+    command: ["bootstrap.py", "init"]
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+
+  kibana:
+    image: kibana:${STACK_VERSION}
+    environment:
+      SERVER_HOST: 0.0.0.0
+      SERVER_PUBLICBASEURL: http://localhost:5601
+      ELASTICSEARCH_HOSTS: http://elasticsearch:9200
+      ELASTICSEARCH_USERNAME: kibana_system
+      ELASTICSEARCH_PASSWORD: ${KIBANA_PASSWORD}
+      XPACK_ENCRYPTEDSAVEDOBJECTS_ENCRYPTIONKEY: ${KIBANA_ENCRYPTION_KEY:?run scripts/init-env.sh first}
+      XPACK_SECURITY_ENCRYPTIONKEY: ${KIBANA_ENCRYPTION_KEY}
+      XPACK_REPORTING_ENCRYPTIONKEY: ${KIBANA_ENCRYPTION_KEY}
+      TELEMETRY_OPTIN: "false"
+      NODE_OPTIONS: --max-old-space-size=${KIBANA_HEAP_MB:-3072}
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    ports:
+      - ${KIBANA_BIND:-127.0.0.1}:5601:5601
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s localhost:5601/api/status | grep -q '\"level\":\"available\"'"]
+      interval: 10s
+      timeout: 10s
+      retries: 60
+    restart: unless-stopped
+
+  logstash:
+    image: logstash:${STACK_VERSION}
+    environment:
+      LOGSTASH_PASSWORD: ${LOGSTASH_PASSWORD}
+      LS_JAVA_OPTS: -Xms${LOGSTASH_HEAP:-1g} -Xmx${LOGSTASH_HEAP:-1g}
+    volumes:
+      - ./logstash/config/logstash.yml:/usr/share/logstash/config/logstash.yml:ro
+      - ./logstash/pipeline:/usr/share/logstash/pipeline:ro
+      - ./logstash/scripts:/usr/share/logstash/scripts:ro
+      - ./mapping:/usr/share/logstash/mapping:ro
+      - ./ingest:/ingest:ro
+      - logstash:/usr/share/logstash/data
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    ports:
+      - ${INGEST_BIND:-127.0.0.1}:5044:5044
+      - ${INGEST_BIND:-127.0.0.1}:8080:8080
+      - ${INGEST_BIND:-127.0.0.1}:5514:5514/tcp
+      - ${INGEST_BIND:-127.0.0.1}:5514:5514/udp
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s localhost:9600/_node/pipelines | grep -q '\"main\"'"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+    restart: unless-stopped
+
+  # Rules, data views and dashboards. Runs once, then exits.
+  import:
+    <<: *setup
+    command: ["bootstrap.py", "import"]
+    depends_on:
+      kibana:
+        condition: service_healthy
+
+  # Public attack datasets: docker compose --profile datasets up -d datasets
+  datasets:
+    image: hunting-elk-datasets
+    build:
+      context: .
+      dockerfile: datasets/Dockerfile
+    environment:
+      DATASETS: ${DATASETS:-}
+      ATTACK_DATA_MAX_MB: ${ATTACK_DATA_MAX_MB:-10}
+    volumes:
+      - datasets:/data
+    profiles: ["datasets"]
+    depends_on:
+      logstash:
+        condition: service_healthy
+      import:
+        condition: service_completed_successfully
+
+volumes:
+  elasticsearch:
+  logstash:
+  datasets:

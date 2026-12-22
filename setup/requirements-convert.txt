@@ -1,0 +1,2 @@
+pysigma==2.5.0
+pysigma-backend-elasticsearch==2.3.0

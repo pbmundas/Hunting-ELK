@@ -1,0 +1,5 @@
+*
+!mapping
+!setup
+**/__pycache__
+!datasets
