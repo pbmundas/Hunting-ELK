@@ -9,7 +9,8 @@ A threat hunting lab in Docker: Elasticsearch, Logstash and Kibana with
 
 ## Start
 
-You need Docker with Compose 2.20 or newer, 10 GB of free memory and 4 CPU cores.
+You need Docker with Compose 2.20 or newer, 10 GB of free memory, 4 CPU cores
+and 30 GB of free disk space with the datasets.
 On Linux, Elasticsearch also needs `sudo sysctl -w vm.max_map_count=262144`.
 
 ```sh
@@ -18,8 +19,8 @@ docker compose up -d --build
 docker compose logs -f import
 ```
 
-The first start takes about 10 minutes. It is finished when the `import` log says
-`3780 Sigma rules installed, 3780 enabled`. Then open <http://localhost:5601> and log in as
+The first start takes 5 to 10 minutes, depending on your connection. It is
+finished when the `import` log says `3780 Sigma rules installed, 3780 enabled`. Then open <http://localhost:5601> and log in as
 `elastic` with the `ELASTIC_PASSWORD` from `.env`.
 
 On Windows, run these commands in WSL 2.
@@ -31,7 +32,8 @@ docker compose --profile datasets up -d --build datasets
 docker compose logs -f datasets
 ```
 
-This loads everything except BOTS v2. To choose, set `DATASETS` in `.env`, for example
+This loads everything except BOTS v2. Without `attack-data` that is 5.2 million events, which
+take about 45 minutes on 4 cores and use 11 GB of disk. To choose, set `DATASETS` in `.env`, for example
 `DATASETS=evtx-attack-samples botsv3`.
 
 | Name | Source | Download |
