@@ -34,6 +34,7 @@ BATCH_BYTES = 2_000_000
 TECHNIQUE = re.compile(r"\bT\d{4}(?:\.\d{3})?\b")
 
 BOTS = "https://s3.amazonaws.com/botsdataset"
+GITHUB = "https://github.com"
 
 session = requests.Session()
 
@@ -124,7 +125,7 @@ def lfs_urls(repo, pointers):
     urls = {}
     for start in range(0, len(pointers), 100):
         response = session.post(
-            f"https://github.com/{repo}.git/info/lfs/objects/batch",
+            f"{GITHUB}/{repo}.git/info/lfs/objects/batch",
             data=json.dumps({
                 "operation": "download", "transfers": ["basic"],
                 "objects": [{"oid": o, "size": s} for o, s in pointers[start:start + 100]],

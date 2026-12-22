@@ -110,6 +110,8 @@ Good to know:
 - Each rule runs every 15 minutes (`RULE_INTERVAL`) over events that arrived since the last run.
 - "All rules enabled" is noisy by design. The tags `Sigma: Threat Hunting` and `Level: low` are
   the first candidates to disable: filter by tag in **Security > Rules** and use the bulk actions.
+- A rule creates at most 100 alerts per run, Kibana's default. A noisy rule therefore does not
+  alert on every matching event of a large dataset. Open the rule's query in Discover to see all.
 - A rule can only fire if its log source is sent to this stack.
 - Matching ignores upper and lower case, as Sigma requires, so field values are shown in lower
   case in dashboards. The original text is in each event.
@@ -133,6 +135,13 @@ lines and URLs: do not open or run anything that you find in them.
 | No alerts after loading data | Wait one `RULE_INTERVAL` |
 | Events are missing | Search the failure store: `GET hunting-*::failures/_search` in Dev Tools |
 | Start over | `docker compose --profile datasets down -v` deletes all data |
+
+## Tests
+
+```sh
+pip install -r datasets/requirements.txt pytest
+python -m pytest tests
+```
 
 ## Licences
 

@@ -19,6 +19,11 @@ DATA_VIEWS = [
     {
         "id": EVENTS, "name": "Hunting events", "title": "hunting-*",
         "timeFieldName": "@timestamp",
+        # Ports and status codes are names, so no thousands separator.
+        "fieldFormats": {
+            f: {"id": "string"}
+            for f in ("destination.port", "source.port", "http.response.status_code")
+        },
     },
     {
         "id": ALERTS, "name": "Hunting alerts",
@@ -151,20 +156,36 @@ def top(title, view, field, query="", limit=10):
     })
 
 
+# One hue from light to dark; empty cells stay blank.
+HEAT = {"type": "dynamic", "range": "percentage", "steps": [
+    {"color": "#cde2fb", "lt": 20},
+    {"color": "#9ec5f4", "gte": 20, "lt": 40},
+    {"color": "#6da7ec", "gte": 40, "lt": 60},
+    {"color": "#2a78d6", "gte": 60, "lt": 80},
+    {"color": "#104281", "gte": 80},
+]}
+
+
 def heatmap(title, view, field, query="", limit=15, x=None):
     return _vis(title, {
         "type": "heatmap", "data_source": _source(view), **_query(query),
         "x": x or {"operation": "date_histogram", "field": "@timestamp"},
         "y": terms(field, limit),
-        "metric": count("Alerts" if view == ALERTS else "Events"),
+        "metric": {**count("Alerts" if view == ALERTS else "Events"),
+                   "empty_as_null": True, "color": HEAT},
         "axis": {
-            "x": {"title": {"visible": False}, "scale": "ordinal" if x else "temporal"},
+            "x": {"title": {"visible": False}, "scale": "ordinal" if x else "temporal",
+                  "labels": {"orientation": "angled" if x else "horizontal"}},
             "y": {"title": {"visible": False}},
         },
     })
 
 
 def table(title, view, rows, query="", measures=None):
+    # Without this, a row disappears when any column after the first is missing.
+    rows = [rows[0]] + [
+        {**r, "other_bucket": {"include_documents_without_field": True}} for r in rows[1:]
+    ]
     return _vis(title, {
         "type": "data_table", "data_source": _source(view), **_query(query),
         "rows": rows,
@@ -209,7 +230,11 @@ LOGIN = "event.category: authentication"
 FAILED = f"{LOGIN} and event.outcome: failure"
 SUCCESS = f"{LOGIN} and event.outcome: success"
 DNS = "dns.question.name: *"
-OUTBOUND = "destination.ip: * and not destination.ip: (10.0.0.0/8 or 172.16.0.0/12 or 192.168.0.0/16 or 127.0.0.0/8 or 169.254.0.0/16)"
+OUTBOUND = "destination.ip: * and not destination.ip: (" + " or ".join([
+    "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8", "169.254.0.0/16",
+    "224.0.0.0/4", "255.255.255.255", "0.0.0.0",
+    '"::"', '"::1"', '"fc00::/7"', '"fe80::/10"', '"ff00::/8"',
+]) + ")"
 WEB = "event.category: web"
 CLOUD = "event.dataset: (aws* or azure* or gcp* or m365* or okta* or onelogin* or github* or bitbucket* or kubernetes*)"
 LABELLED = "labels.dataset: *"
@@ -219,11 +244,11 @@ LOLBINS = "process.name: (" + " or ".join([
     "regsvr32.exe", "rundll32.exe", "wmic.exe", "wscript.exe",
 ]) + ")"
 OFFICE_CHILD = "process.parent.name: (winword.exe or excel.exe or powerpnt.exe or outlook.exe or onenote.exe)"
-RUN_KEYS = "registry.path: (*\\\\CurrentVersion\\\\Run* or *\\\\Winlogon\\\\* or *\\\\Image\\ File\\ Execution\\ Options\\\\*)"
+RUN_KEYS = "registry.path: (*\\\\CurrentVersion\\\\Run* or *\\\\Winlogon\\\\* or *\\\\Image File Execution Options\\\\*)"
 SERVICES = "event.action: service-installed"
 TASKS = "event.action: scheduled-task-created"
 LOG_CLEARED = "event.action: (audit-log-cleared or log-cleared)"
-STARTUP = "file.path: *\\\\Start\\ Menu\\\\Programs\\\\Startup\\\\*"
+STARTUP = "file.path: *\\\\Start Menu\\\\Programs\\\\Startup\\\\*"
 
 DASHBOARDS = {
     "hunting-detection-overview": dashboard(
@@ -267,9 +292,11 @@ DASHBOARDS = {
                   over_time("Hosts and users with alerts", ALERTS, kind="line", measures=[
                       unique("host.name", "Hosts"), unique("user.name", "Users")])]),
             (18, [heatmap("Alerts per rule over time", ALERTS, RULE, limit=20)]),
-            (16, [table("Change per rule against one week earlier", ALERTS,
+            (16, [table("Rules in the last 24 hours against the whole period", ALERTS,
                         [terms(RULE, 25, "Rule")], measures=[
-                            count("Alerts"), count("One week earlier", time_shift="1w")]),
+                            count("Whole period"),
+                            {**count("Last 24 hours"),
+                             "filter": {"language": "kql", "expression": '@timestamp >= "now-24h"'}}]),
                   heatmap("Alerts per host over time", ALERTS, "host.name")]),
         ], ALERTS, ALERT_CONTROLS, "now-7d"),
 
@@ -281,11 +308,11 @@ DASHBOARDS = {
                  metric("Techniques observed", ALERTS, measure=unique(TECHNIQUE_ID, "Techniques")),
                  metric("Alerts without a technique", ALERTS, f"not {TECHNIQUE_ID}: *")]),
             (16, [heatmap("Tactics over time", ALERTS, TACTIC)]),
-            (18, [top("Top techniques", ALERTS, TECHNIQUE, limit=20),
-                  heatmap("Tactics by host", ALERTS, TACTIC, x=terms("host.name", 15))]),
-            (16, [table("Techniques, rules and hosts", ALERTS, [
-                terms(TECHNIQUE_ID, 25, "Technique ID"), terms(TECHNIQUE, 1, "Technique"),
-                terms(RULE, 3, "Rule"), terms("host.name", 3, "Host")])]),
+            (16, [heatmap("Tactics by host", ALERTS, "host.name", x=terms(TACTIC, 15))]),
+            (18, [(top("Top techniques", ALERTS, TECHNIQUE, limit=20), 18),
+                  (table("Techniques, rules and hosts", ALERTS, [
+                      terms(TECHNIQUE_ID, 25, "Technique ID"), terms(TECHNIQUE, 1, "Technique"),
+                      terms(RULE, 3, "Rule"), terms("host.name", 3, "Host")]), 30)]),
         ], ALERTS, ALERT_CONTROLS, "now-7d"),
 
     "hunting-process": dashboard(
@@ -316,7 +343,7 @@ DASHBOARDS = {
                   table("Encoded or hidden PowerShell", EVENTS,
                         [terms("process.command_line", 20, "Command line"),
                          terms("host.name", 1, "Host")],
-                        f"({PROCESS_ANY}) and process.name: (powershell.exe or pwsh.exe) and process.command_line: (*-enc* or *-e\\ * or *hidden* or *downloadstring* or *frombase64* or *iex*)")]),
+                        f"({PROCESS_ANY}) and process.name: (powershell.exe or pwsh.exe) and process.command_line: (*-enc* or *hidden* or *downloadstring* or *frombase64* or *iex*)")]),
             (14, [table("PowerShell script blocks, rarest first", EVENTS,
                         [terms("winlog.event_data.ScriptBlockText", 20, "Script block", rare=True),
                          terms("host.name", 1, "Host")], POWERSHELL)]),
@@ -481,10 +508,9 @@ DASHBOARDS = {
                         [count("Events"), earliest("@timestamp", "First event"),
                          newest("@timestamp", "Last event"), unique("host.name", "Hosts")])]),
             (18, [table("Scenarios", EVENTS,
-                        [terms("labels.scenario", 100, "Scenario"),
-                         terms("labels.dataset", 1, "Dataset"),
-                         terms("labels.technique", 1, "Technique")], LABELLED,
-                        [count("Events"), earliest("@timestamp", "First event"),
+                        [terms("labels.scenario", 100, "Scenario")], LABELLED,
+                        [latest("labels.dataset", "Dataset"),
+                         latest("labels.technique", "Technique"), count("Events"), earliest("@timestamp", "First event"),
                          newest("@timestamp", "Last event")])]),
             (14, [top("Events by data source", EVENTS, "event.dataset", LABELLED, 15),
                   top("Events by technique", EVENTS, "labels.technique", LABELLED, 15)]),
